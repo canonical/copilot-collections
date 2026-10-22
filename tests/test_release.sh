@@ -39,7 +39,7 @@ gh() {
         return "$TEST_VIEW_STATUS"
     fi
     if [[ "$1 $2" == "release create" ]]; then
-        printf '%s\n' "$@" >> "$TEST_CALLS"
+        printf '%s\n' "$@" >>"$TEST_CALLS"
         return "$TEST_CREATE_STATUS"
     fi
     echo "Unexpected gh invocation: $*" >&2
@@ -53,18 +53,24 @@ fail_test() {
 }
 
 run_success() {
-    : > "$TEST_CALLS"
-    bash "$PUBLISHER" > "$TEST_DIR/output" 2>&1 ||
-        { cat "$TEST_DIR/output"; fail_test "$1"; }
+    : >"$TEST_CALLS"
+    bash "$PUBLISHER" >"$TEST_DIR/output" 2>&1 ||
+        {
+            cat "$TEST_DIR/output"
+            fail_test "$1"
+        }
     echo "PASS: $1"
 }
 
 run_failure() {
-    : > "$TEST_CALLS"
-    if bash "$PUBLISHER" > "$TEST_DIR/output" 2>&1; then
+    : >"$TEST_CALLS"
+    if bash "$PUBLISHER" >"$TEST_DIR/output" 2>&1; then
         fail_test "$1 should fail"
     fi
-    grep -q "$2" "$TEST_DIR/output" || { cat "$TEST_DIR/output"; fail_test "$1 error"; }
+    grep -q "$2" "$TEST_DIR/output" || {
+        cat "$TEST_DIR/output"
+        fail_test "$1 error"
+    }
     [[ ! -s "$TEST_CALLS" ]] || fail_test "$1 must not publish"
     echo "PASS: $1"
 }
@@ -72,7 +78,7 @@ run_failure() {
 run_success "Increment minor and publish the exact tested SHA with generated notes"
 printf '%s\n' release create v0.23.0 --repo example/toolkit \
     --target "$SECOND_SHA" --title v0.23.0 --generate-notes \
-    --notes-start-tag v0.22.0 --latest > "$TEST_DIR/expected"
+    --notes-start-tag v0.22.0 --latest >"$TEST_DIR/expected"
 cmp -s "$TEST_DIR/expected" "$TEST_CALLS" || fail_test "Release command"
 
 RELEASE_SHA="$BASE_SHA"
@@ -84,7 +90,7 @@ git tag v0.23.0 "$SECOND_SHA"
 TEST_LATEST_TAG="v0.23.0"
 run_success "Out-of-order completion cannot roll back the latest release"
 [[ ! -s "$TEST_CALLS" ]] || fail_test "Older commit published"
-git tag -d v0.23.0 > /dev/null
+git tag -d v0.23.0 >/dev/null
 
 RELEASE_SHA="$SECOND_SHA"
 TEST_LATEST_TAG="v1.9.7"
@@ -95,7 +101,7 @@ grep -qx v1.10.0 "$TEST_CALLS" || fail_test "Minor increment"
 TEST_LATEST_TAG="v0.22.0"
 git tag v0.23.0 "$FIRST_SHA"
 run_failure "Existing next tag must not be reused" "already exists"
-git tag -d v0.23.0 > /dev/null
+git tag -d v0.23.0 >/dev/null
 
 TEST_VIEW_STATUS=1
 run_failure "GitHub lookup failure" "Could not read"
@@ -117,8 +123,8 @@ RELEASE_SHA="main"
 run_failure "Invalid target" "full commit SHA"
 RELEASE_SHA="$SECOND_SHA"
 TEST_CREATE_STATUS=1
-: > "$TEST_CALLS"
-if bash "$PUBLISHER" > "$TEST_DIR/output" 2>&1; then
+: >"$TEST_CALLS"
+if bash "$PUBLISHER" >"$TEST_DIR/output" 2>&1; then
     fail_test "Publication failure must fail the job"
 fi
 grep -q "Could not publish" "$TEST_DIR/output" || fail_test "Publication error"
