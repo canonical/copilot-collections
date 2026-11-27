@@ -9,7 +9,7 @@ CONFIG := .pymarkdown.json
 SOURCEDIR ?= .
 
 # Phony targets
-.PHONY: help lint-md clean venv pymarkdownlnt-install lint-sh format-sh
+.PHONY: help lint-md clean venv pymarkdownlnt-install lint-sh format-sh _detect-sh
 
 # Default target
 help:
@@ -44,18 +44,21 @@ clean:
 	@rm -rf $(VENVDIR)
 	@echo "Virtual environment removed"
 
-# Shell scripts detected via MIME type, excluding Jinja2 templates
-SHELL_SCRIPTS := $(shell git ls-files -z | xargs -0 sh -c 'for f; do if [ "$${f%.sh.j2}" != "$$f" ]; then continue; fi; file --mime-type -Nn -- "$$f" | grep -q shellscript && printf "%s\n" "$$f"; done' --)
+# Detect shell scripts via MIME type, excluding Jinja2 templates
+_detect-sh:
+ifeq ($(origin SHELL_SCRIPTS),undefined)
+	$(eval SHELL_SCRIPTS := $(shell git ls-files -z | xargs -0 sh -c 'for f; do if [ "$${f%.sh.j2}" != "$$f" ]; then continue; fi; file --mime-type -Nn -- "$$f" | grep -q shellscript && printf "%s\n" "$$f"; done' --))
+endif
 
 # Format shell scripts
-format-sh:
+format-sh: _detect-sh
 	@echo "Formatting shell scripts with shfmt..."
 	@if [ -n "$(strip $(SHELL_SCRIPTS))" ]; then \
 		shfmt -w $(SHELL_SCRIPTS); \
 	fi
 
 # Lint shell scripts
-lint-sh:
+lint-sh: _detect-sh
 	@echo "Running shell linters..."
 	@if [ -n "$(strip $(SHELL_SCRIPTS))" ]; then \
 		shfmt --diff $(SHELL_SCRIPTS) && shellcheck $(SHELL_SCRIPTS); \
