@@ -44,18 +44,20 @@ clean:
 	@rm -rf $(VENVDIR)
 	@echo "Virtual environment removed"
 
+# Shell scripts detected via MIME type, excluding Jinja2 templates
+SHELL_SCRIPTS := $(shell git ls-files -z | xargs -0 sh -c 'for f; do if [ "$${f%.sh.j2}" != "$$f" ]; then continue; fi; file --mime-type -Nn -- "$$f" | grep -q shellscript && printf "%s\n" "$$f"; done' --)
+
 # Format shell scripts
 format-sh:
-	@# jinja2 shell script templates are mistakenly counted as "true" shell scripts due to their shebang,
-	@# so explicitly filter them out
 	@echo "Formatting shell scripts with shfmt..."
-	@git ls-files -z | xargs -0 sh -c 'for f; do case "$$f" in *.sh.j2) continue;; esac; file --mime-type -Nn -- "$$f" | grep -q shellscript && printf "%s\0" "$$f"; done' -- | xargs -0r shfmt -w
+	@if [ -n "$(strip $(SHELL_SCRIPTS))" ]; then \
+		shfmt -w $(SHELL_SCRIPTS); \
+	fi
 
 # Lint shell scripts
 lint-sh:
 	@echo "Running shell linters..."
-	@# jinja2 shell script templates are mistakenly counted as "true" shell scripts due to their shebang,
-	@# so explicitly filter them out
-	@git ls-files -z | xargs -0 sh -c 'for f; do case "$$f" in *.sh.j2) continue;; esac; file --mime-type -Nn -- "$$f" | grep -q shellscript && printf "%s\0" "$$f"; done' -- | xargs -0r shfmt --diff
-	@git ls-files -z | xargs -0 sh -c 'for f; do case "$$f" in *.sh.j2) continue;; esac; file --mime-type -Nn -- "$$f" | grep -q shellscript && printf "%s\0" "$$f"; done' -- | xargs -0r shellcheck
+	@if [ -n "$(strip $(SHELL_SCRIPTS))" ]; then \
+		shfmt --diff $(SHELL_SCRIPTS) && shellcheck $(SHELL_SCRIPTS); \
+	fi
 
