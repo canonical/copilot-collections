@@ -1,106 +1,67 @@
 ---
 name: scratchpad
-description: Accesses and updates the SCRATCHPAD.md file to maintain a "source of truth" between the Architect, Planner, and Builder.
+description: 'Coordinates TDD Architect, Planner, and Builder handoffs through a repository-local scratchpad. Use when initializing, reading, updating, validating, or handing off TDD workflow state.'
 ---
 
-# Skill Instructions
+# Scratchpad
 
-The scratchpad is the shared communication mechanism between all three agents. This skill provides reliable read/write operations to maintain consistency across parallel sessions.
+Use this skill to preserve TDD workflow state across Architect, Planner, and Builder agents. The skill defines file and schema conventions; it is not a callable tool. Perform reads and writes with the normal file tools available to the active agent.
 
-## Required Schema
+## Location and identity
 
-All agents **MUST** follow the schema defined in [SCRATCHPAD_SCHEMA.md](./SCRATCHPAD_SCHEMA.md). Before using this skill, familiarize yourself with:
-- Required sections: Architectural Context, Test Design, Implementation Progress, Approval Log
-- Field validation rules
-- Handoff requirements between agents
+Store one file per work item at:
 
-## File Location
-
-All scratchpad files live inside the repository at:
-
-```
-.github/sessions/SCRATCHPAD-[ISSUE_ID].md
+```text
+.github/sessions/SCRATCHPAD-[IDENTIFIER].md
 ```
 
-- Directory: `.github/sessions/` (relative to the repository root)
-- The directory must be created if it does not already exist
-- Full example: `.github/sessions/SCRATCHPAD-CSS-21342.md`
+Choose the identifier in this order:
 
-> **Critical**: Never write the scratchpad to `/memories/`, a temp dir, or any
-> path outside the repository. The file must be committed alongside the work so
-> that Planner and Builder can read it in any future session.
+1. An explicit identifier supplied by the user or upstream agent.
+2. A reference found in the requirement or branch name, preserving the project's native format.
+3. A short user-approved descriptive identifier.
+4. A timestamp in `YYYYMMDD-HHMMSS` form when no stable identifier exists.
 
-## Versioning & Parallel Sessions
+Do not infer a tracker-specific format. Pass the exact repository-relative path in every handoff and use that path instead of rediscovering the file from the branch.
 
-Each issue gets its own scratchpad file, enabling multiple parallel sessions without conflicts.
+## Required structure
 
-**File naming**: `SCRATCHPAD-[ISSUE_ID].md` or `SCRATCHPAD-[TIMESTAMP].md`
-- Example: CSS-21342 session uses `SCRATCHPAD-CSS-21342.md`
-- Fallback: If no issue ID detected, use timestamp: `SCRATCHPAD-20260304-103000.md` (prevents conflicts in parallel sessions)
+Follow [SCRATCHPAD_SCHEMA.md](./SCRATCHPAD_SCHEMA.md). Every scratchpad contains these sections in order:
 
-**Issue ID detection** (in order):
-1. Explicitly provided `issueId` parameter (recommended for parallel work)
-2. Parsed from git branch name (e.g., `feature/CSS-21342_stripe-spp` → `CSS-21342`)
-3. Extracted from issue context or environment
-4. Generate timestamped filename `SCRATCHPAD-[YYYYMMDD-HHMMSS].md` if detection fails
+1. `## Architectural Context`
+2. `## Test Design`
+3. `## Implementation Progress`
+4. `## Approval Log`
+5. `## Roadblocks & Decisions`
 
-## File I/O — How to Write the Scratchpad
+Initialize empty sections without inventing data. The agent responsible for a section updates it; receiving agents validate it before proceeding.
 
-This skill provides conventions and schema. The **agent** is responsible for the
-actual file operations using its own available tools:
+## File operations
 
-- **Create or overwrite** a scratchpad file → use the `codebase` tool (file
-  create/write capability).
-- **Read** a scratchpad file → use the `codebase` tool (file read capability).
-- **Append** to a section → read the file first, then rewrite it with the new
-  content appended to the correct section.
+- Create the `.github/sessions/` directory when needed.
+- Read the full scratchpad before changing a section.
+- Preserve sections owned by other agents.
+- Replace or append only the relevant section after validating its current content.
+- Record ISO 8601 timestamps for approvals and checkpoint decisions.
+- Do not claim a write succeeded unless the file exists and contains the expected section.
+- Treat the scratchpad as workflow state in the repository; follow the target repository's policy for whether it is committed or ephemeral.
 
-If the `codebase` tool is not available in the current session, stop and tell
-the user:
-> "I need file editing capability (`codebase` tool) to write the scratchpad.
-> Please ensure the tool is enabled for this agent session."
+## Status values
 
-Do **not** silently skip scratchpad initialisation or claim the file was written
-without actually creating it.
+- Section status: `not-started`, `in-progress`, or `complete`.
+- Batch status: `pending`, `in-progress`, `pass`, or `fail`.
+- Do not use mixed capitalization or introduce stage-specific alternatives.
 
-## Parameters
+## Handoff validation
 
-**issueId** (String, optional):
-- Issue identifier (e.g., `CSS-21342`)
-- Creates versioned scratchpad: `SCRATCHPAD-[issueId].md`
-- If omitted, auto-detected from git branch
-- **Recommended**: Always provide explicitly in parallel sessions to avoid ambiguity
+Before handoff, validate the section completed by the current agent:
 
-**action** (String): 
-- `initialize`: Create SCRATCHPAD.md with template based on schema
-- `read`: Retrieve full scratchpad content
-- `append_section`: Add data to a specific section (creates section if missing)
-- `validate`: Check scratchpad structure against schema and report errors
+- Architect to Planner: `Architectural Context` is `complete`, paths and patterns are verified, and Architect approval is recorded.
+- Planner to Builder: `Test Design` is `complete`, all criteria map to tests, batches have verification commands, and Planner approval is recorded.
+- Builder to Planner: implementation status, commands, results, and unresolved risks are current; no batch remains `in-progress` at a checkpoint.
 
-**content** (String): 
-- Text or data to record (used with `append_section` and `initialize`)
+If validation fails, stop, report the missing fields, and do not advance the workflow.
 
-**section** (String): 
-- Header target matching schema sections:
-  - "Architectural Context"
-  - "Test Design"
-  - "Implementation Progress"
-  - "Approval Log"
-  - "Roadblocks & Decisions"
+## Roadblocks
 
-## Validation Rules
-
-Before and after each operation, ensure:
-1. Versioned scratchpad file exists (e.g., `SCRATCHPAD-CSS-21342.md`)
-2. All required fields for current stage are present (see SCRATCHPAD_SCHEMA.md "Validation Checklist")
-3. Timestamps are ISO 8601 format (e.g., 2025-03-04T10:30:00Z)
-4. Status fields use allowed values (not-started|in-progress|complete|PASS|FAIL)
-
-## Error Handling
-
-If scratchpad operations fail:
-1. **Issue ID ambiguous**: Alert if auto-detection fails or multiple possible IDs found
-2. **Missing schema sections**: Automatically create missing sections with placeholder content
-3. **Validation failures**: Report specific errors and required fixes before proceeding
-4. **Handoff validation**: If previous agent's sections are missing, return error with specific guidance
-5. **File not found**: If scratchpad doesn't exist and not in `initialize` action, return error with filename
+Write roadblocks to `## Roadblocks & Decisions` with the affected behavior, verified evidence, attempted approaches, and the decision needed. Surface the roadblock to the user immediately and resume only after the plan or context is revised.
