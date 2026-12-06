@@ -37,6 +37,18 @@ common-terraform:
     - src: assets/instructions/terraform/plans.instructions.md
       dest: .github/instructions/terraform-plans.instructions.md
 
+tdd:
+  description: "Test-Driven Development workflow and shared scratchpad"
+  items:
+    - src: assets/agents/tdd-architect.agent.md
+      dest: .github/agents/tdd-architect.agent.md
+    - src: assets/agents/tdd-planner.agent.md
+      dest: .github/agents/tdd-planner.agent.md
+    - src: assets/agents/tdd-builder.agent.md
+      dest: .github/agents/tdd-builder.agent.md
+    - src: skills/scratchpad
+      dest: .github/skills/scratchpad/
+
 common-documentation:
   description: "Documentation standards and review skills"
   items:
