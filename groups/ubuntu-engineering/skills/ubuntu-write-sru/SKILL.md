@@ -14,21 +14,31 @@ Use this skill when you need to write or update a Launchpad bug description to c
 
 ## Strict Interaction Rules
 
-### Step 1: Pause and Gather Context (Mandatory)
+### Step 1: Gather Missing Context
 
-Do **not** attempt to guess the bug details or output the template immediately. Start the session by asking the user for:
+Use the context already provided. Ask only for missing information needed to
+write a reliable description; do not guess bug details or ask the user to
+repeat information. Gather:
 
-1. The **Launchpad Bug URL** or raw bug report text.
+1. The **Launchpad bug reference** or raw bug report text. Accept a bug number,
+   `LP: #1234567`, `bug #1234567`, `https://pad.lv/1234567`, or a
+   `https://bugs.launchpad.net/bugs/1234567` URL.
 2. The user's **personal summary/nuance** of the fix (e.g., *"The bug happens because of a typo in the systemd unit file; ignore the comments about the kernel regression"*).
 3. Any specific **PPA testing** or **local debdiff validation** the user has already performed, so it can be included in the test plan.
 
-**Stop and wait for the user to reply before moving to Step 2.**
-*Criterion: The user has provided the bug context and you have paused execution to wait for it.*
+If clarification is needed, wait for the user's reply. Otherwise proceed.
+*Criterion: The context needed to draft the description is available.*
 
 ### Step 2: Fetch and Process the Raw Text
 
-Once the URL is provided:
-**Ensure the URL points to the text variant:** If the user provides a standard Launchpad URL (e.g., `.../+bug/1234567`), append `/+text` to the end of it (e.g., `.../+bug/1234567/+text`) before retrieving or reading the content.
+Extract the bug number from the reference, resolving short links if needed.
+Retrieve the report through Launchpad's `/+text` endpoint or public API
+(`https://api.launchpad.net/1.0/bugs/<number>`). Do not blindly append `/+text`
+to a short link or an endpoint that already includes it.
+
+If the bug is a duplicate, inspect the master and use its existing SRU context.
+Identify which bug should receive the description rather than assuming the
+duplicate needs a separate one.
 
 *Criterion: The raw text of the bug has been successfully fetched and loaded into context.*
 
@@ -44,13 +54,33 @@ Once the user provides the context:
 
 ### Step 4: Output Generation
 
-Present your draft exactly matching the official Ubuntu SRU Reference Template below. 
-Apply the following strict stylistic rules:
+Present your draft using the canonical Ubuntu SRU sections below. Apply the
+following strict stylistic rules:
 
-- Write a **terse**, **explicit**, and **paranoid** report. Focus heavily on the regression risks.
-- Write commands explicitly (e.g., use `sudo apt install ...` rather than "install the package").
-- **Brevity is King:** Avoid corporate speak, filler words, or repeating the bug title.
-- Do not write a paragraph if a single, dense sentence gets the point across.
+- Write a **terse**, **explicit**, and **paranoid** report. Focus heavily on
+  the regression risks.
+- Write commands and UI paths explicitly (e.g., `sudo apt install ...`,
+  `Settings -> Ubuntu Desktop -> Dock`), not vague descriptions.
+- **Brevity is King:** Avoid corporate speak, filler words, or repeating the
+  bug title. Do not write a paragraph if a single, dense sentence gets the
+  point across.
+- Use the canonical headings verbatim, including the spaces inside the
+  brackets: `[ Impact ]`, `[ Test Plan ]`, `[ Where problems could occur ]`,
+  `[ Other Info ]`. Do not invent alternative labels such as `[Test case]`.
+- Wrap generated SRU prose at 80 columns. Continuation lines
+  of bullets and numbered steps are indented to align with the text, not the
+  marker. Keep commands and URLs intact; do not split them into invalid syntax.
+- **Test Plan:** use numbered steps that start from a clean environment on a
+  named Ubuntu release and give exact UI paths, commands, or settings.
+  Describe expected outcomes without "Actual vs Expected" sections. Existing
+  symptoms belong in `[ Impact ]`; potential regressions belong in
+  `[ Where problems could occur ]`.
+  Cover relevant presence/absence cases, runtime transitions, and unaffected
+  neighbouring behaviour. Select cases based on the change, not a generic
+  exhaustive matrix.
+- Do not explain again how to install a `-proposed` package. Just state that
+  the tester should follow the provided instructions and ensure the installed
+  version matches the one in `-proposed`.
 
 ```markdown
 [ Impact ]
@@ -61,9 +91,10 @@ Apply the following strict stylistic rules:
 
 [ Test Plan ]
 
-* Detailed instructions on how to reproduce the bug from a clean environment (e.g., specific Ubuntu release, packages to install, configuration files to alter).
-* Clear execution steps allowing someone unfamiliar with the affected package to verify that the updated package fixes the problem.
-* Specific criteria for success (Expected vs. Actual outcomes).
+1. On Ubuntu <release>, <precondition: package version, settings, hardware>.
+2. <Explicit step using the exact UI path or command>.
+3. <Verification step describing the expected behaviour>.
+4. <Repeat for the relevant modes: multi-monitor, runtime toggles, ...>.
 
 [ Where problems could occur ]
 
