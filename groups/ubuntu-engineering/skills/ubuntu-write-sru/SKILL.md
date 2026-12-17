@@ -128,4 +128,26 @@ following strict stylistic rules:
 * (Optional) Debian bug tracker links or regression testing notes
   from other environments.
 ```
-*Criterion: The complete SRU Bug Description template has been emitted to the user.*
+
+### Step 5: Self-Check
+
+Before emitting the description, verify:
+
+- Generated SRU prose is wrapped at 80 columns with aligned continuations;
+  commands and URLs remain intact, and preserved reports are unchanged.
+- Headings match the canonical labels exactly.
+- The Test Plan describes expected behaviour without "Actual vs Expected"
+  sections. Impact explains existing symptoms; the risk section describes
+  potential regressions.
+- The named Ubuntu release, exact steps, and `-proposed` version guidance are
+  present.
+- `[ Where problems could occur ]` covers shared code paths and concrete
+  regression scenarios.
+- Tests cover relevant condition variants, runtime transitions, and unaffected
+  neighbouring behaviour without adding unrelated cases.
+- Technical claims and provenance are supported by available evidence;
+  missing details are not invented, and Other Info is omitted if unnecessary.
+- Any duplicate master and existing SRU block have been accounted for.
+
+*Criterion: The complete, self-checked SRU Bug Description has been emitted to
+the user.*
