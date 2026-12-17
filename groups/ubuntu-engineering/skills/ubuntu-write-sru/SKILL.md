@@ -25,6 +25,9 @@ repeat information. Gather:
    `https://bugs.launchpad.net/bugs/1234567` URL.
 2. The user's **personal summary/nuance** of the fix (e.g., *"The bug happens because of a typo in the systemd unit file; ignore the comments about the kernel regression"*).
 3. Any specific **PPA testing** or **local debdiff validation** the user has already performed, so it can be included in the test plan.
+4. The **reference containing the fix**: a commit hash or URL, release/version
+   tag, or package version. If not already provided, ask the user where the bug
+   has been fixed so the description can be checked against that change.
 
 If clarification is needed, wait for the user's reply. Otherwise proceed.
 *Criterion: The context needed to draft the description is available.*
