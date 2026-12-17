@@ -49,6 +49,9 @@ Once the user provides the context:
 1. Filter the entire bug history through the lens of the user's input.
 2. Isolate the true technical root cause, the user-facing symptoms, and the exact code paths or configurations involved.
 3. Assess potential regression risks based on what the fix changes.
+4. Cross-check the root cause, fix scope, and commit references against the
+   patch when available. Flag uncertainty rather than treating unverified
+   explanations from comments as established facts.
 
 *Criterion: You have an isolated, clear understanding of the root cause and regression risks, completely separated from the noise of the bug comments.*
 
@@ -70,6 +73,8 @@ following strict stylistic rules:
 - Wrap generated SRU prose at 80 columns. Continuation lines
   of bullets and numbered steps are indented to align with the text, not the
   marker. Keep commands and URLs intact; do not split them into invalid syntax.
+- **Impact:** use short bullets covering the user-facing symptom, the root
+  cause, and how the fix addresses it. One idea per bullet.
 - **Test Plan:** use numbered steps that start from a clean environment on a
   named Ubuntu release and give exact UI paths, commands, or settings.
   Describe expected outcomes without "Actual vs Expected" sections. Existing
@@ -81,13 +86,28 @@ following strict stylistic rules:
 - Do not explain again how to install a `-proposed` package. Just state that
   the tester should follow the provided instructions and ensure the installed
   version matches the one in `-proposed`.
+- **Where problems could occur:** name the shared code paths the change
+  touches, describe realistic failure modes if the fix is wrong or incomplete,
+  and list the modes to exercise (e.g., multi-monitor, runtime setting changes,
+  dock layouts). Mention relevant test coverage when known; do not claim a
+  change is isolated or low-risk without supporting evidence.
+- **Other Info:** this section is optional. Include known package versions,
+  upstream tags, commit hashes or links, Debian bug tracker references, and
+  regression testing notes from other environments when available. Do not
+  invent missing details.
+- When updating a Launchpad description, put the SRU block first and preserve
+  the original report, logs, and metadata below a `---` separator. Replace an
+  existing SRU block rather than duplicating it. Apply formatting and wording
+  rules only to the generated block, not the preserved report.
+- In Launchpad prose, use `LP: #1234567`, `bug #1234567`, or
+  `https://bugs.launchpad.net/bugs/1234567` for bug references. `pad.lv` links
+  are fine when exchanging references with the user.
 
 ```markdown
 [ Impact ]
 
-* An explanation of the effects of the bug on users and...
-* ...justification for backporting the fix to the stable release.
-* In addition, it is helpful to include an explanation of the cause of the bug and how the fix addresses it.
+* The user-facing symptom and why it matters for the stable release.
+* The root cause and how the fix addresses it.
 
 [ Test Plan ]
 
@@ -98,13 +118,14 @@ following strict stylistic rules:
 
 [ Where problems could occur ]
 
-* A realistic risk assessment and analysis of what could go wrong with this fix.
-* Think about: "If this fix is broken or incomplete, what else breaks?" (e.g., "An error in this regex could break parsing for all users, not just those affected by the bug").
-* Explain why the risk is minimal or how it is mitigated by existing or new test coverage (e.g., mention `autopkgtest` coverage).
+* <Shared code paths or features affected by the change>.
+* <Realistic failure mode if the fix is wrong or incomplete>.
+* <What to exercise to catch it: modes, settings, hardware>.
 
 [ Other Info ]
 
-* (Optional) Any additional context, such as upstream commit hashes, links to Debian/Fedora bug trackers, or regression testing notes from other environments.
+* (Optional) Known package version, upstream tag, commit hashes or links.
+* (Optional) Debian bug tracker links or regression testing notes
+  from other environments.
 ```
-
 *Criterion: The complete SRU Bug Description template has been emitted to the user.*
