@@ -20,5 +20,6 @@ header:
     - 'assets/**'
     - 'skills/**'
     - 'groups/**'
+    - 'tests/**/fixtures/**'
     - 'renovate.json'
   comment: on-failure
